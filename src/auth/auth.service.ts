@@ -1,25 +1,27 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Repository } from 'typeorm';
-import { PasswordReset } from './entities/password-reset.entity.js';
 import argon2 from 'argon2';
 import { SignUpDto } from './dto/signup.dto.js';
 import { UsersService } from '../users/users.service.js';
 import { SignInDto } from './dto/signin.dto.js';
 import { createHash, randomBytes, randomInt } from 'crypto';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Otp } from './entities/otp.entity.js';
 import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { MailService } from '../mail/mail.service.js';
 import { ConfigService } from '@nestjs/config';
 import { SessionService } from '../session/session.service.js';
 import { AuthenticatedUser } from '../common/strategies/jwt.strategy.js';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { and, eq, isNull, sql } from 'drizzle-orm';
+import { otps } from '../database/schema/otp.schema.js';
+import { passwordResets } from '../database/schema/password-reset.schema.js';
+import { relations } from '../database/relations.js';
+import { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { sessions } from '../database/schema/sessions.schema.js';
 
 @Injectable()
 export class AuthService {
   constructor(
-    @InjectRepository(PasswordReset) private readonly resetRepo: Repository<PasswordReset>,
-    @InjectRepository(Otp) private readonly otpRepo: Repository<Otp>,
+    @InjectDrizzle() private readonly db: NodePgDatabase<typeof relations>,
     private readonly sessionService: SessionService,
     private readonly usersService: UsersService,
     private readonly mailService: MailService,
@@ -45,17 +47,17 @@ export class AuthService {
     }
 
     const code: string = String(randomInt(0, 10_000)).padStart(4, '0');
+    const passwordHash = await argon2.hash(password);
+    const codeHash = await argon2.hash(code);
+    const expiresAt = new Date(Date.now() + Number(this.config.getOrThrow('OTP_TTL_MINUTES')) * 60 * 1000);
 
-    await this.otpRepo.upsert(
-      {
-        email: email,
-        passwordHash: await argon2.hash(password),
-        codeHash: await argon2.hash(code),
-        expiresAt: new Date(Date.now() + Number(this.config.getOrThrow('OTP_TTL_MINUTES')) * 60 * 1000),
-        attempts: 0,
-      },
-      ['email'],
-    );
+    await this.db
+      .insert(otps)
+      .values({ email, passwordHash, codeHash, expiresAt, attempts: 0 })
+      .onConflictDoUpdate({
+        target: otps.email,
+        set: { passwordHash, codeHash, expiresAt, attempts: 0 },
+      });
 
     this.config.getOrThrow('NODE_ENV') === 'development'
       ? console.log(`${code} | ${email}`)
@@ -65,20 +67,23 @@ export class AuthService {
   }
 
   async verifyEmail({ email, code }: VerifyEmailDto) {
-    const otp = await this.otpRepo.findOneBy({ email });
+    const [otp] = await this.db.select().from(otps).where(eq(otps.email, email)).limit(1);
 
     if (!otp || otp.expiresAt < new Date() || otp.attempts >= Number(this.config.getOrThrow('OTP_MAX_ATTEMPTS'))) {
       throw new BadRequestException('invalid or expired code');
     }
 
     if (!(await argon2.verify(otp.codeHash, code))) {
-      await this.otpRepo.increment({ email }, 'attempts', 1);
+      await this.db
+        .update(otps)
+        .set({ attempts: sql`${otps.attempts} + 1` })
+        .where(eq(otps.email, email));
 
       throw new BadRequestException('invalid or expired code');
     }
 
     const user = await this.usersService.createVerified(email, otp.passwordHash);
-    await this.otpRepo.delete({ email });
+    await this.db.delete(otps).where(eq(otps.email, email));
 
     return {
       accessToken: this.getJwtToken(user),
@@ -111,13 +116,24 @@ export class AuthService {
       throw new UnauthorizedException('invalid refresh token');
     }
 
-    const revoked = await this.sessionService.revokeSessionById(session.id);
-    if (revoked.affected !== 1) throw new UnauthorizedException('invalid refresh token');
+    return await this.db.transaction(async (tx) => {
+      const revoked = await tx
+        .update(sessions)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(sessions.id, session.id), isNull(sessions.revokedAt)))
+        .returning({ id: sessions.id });
 
-    return {
-      accessToken: this.getJwtToken(user),
-      refreshToken: await this.sessionService.createToken(user.id, session.familyId),
-    };
+      if (revoked.length === 0) {
+        throw new UnauthorizedException('refresh token already used');
+      }
+
+      const newRefreshToken = await this.sessionService.createToken(user.id, session.familyId);
+
+      return {
+        accessToken: this.getJwtToken(user),
+        refreshToken: newRefreshToken,
+      };
+    });
   }
 
   async signout(refreshToken: string) {
@@ -134,15 +150,13 @@ export class AuthService {
     }
 
     const resetToken = randomBytes(32).toString('hex');
+    const tokenHash = this.hashToken(resetToken);
+    const expiresAt = new Date(Date.now() + Number(this.config.getOrThrow('PASSWORD_RESET_TTL_MINUTES')) * 60 * 1000);
 
-    await this.resetRepo.upsert(
-      {
-        email,
-        tokenHash: this.hashToken(resetToken),
-        expiresAt: new Date(Date.now() + Number(this.config.getOrThrow('PASSWORD_RESET_TTL_MINUTES')) * 60 * 1000),
-      },
-      ['email'],
-    );
+    await this.db.insert(passwordResets).values({ email, tokenHash, expiresAt }).onConflictDoUpdate({
+      target: passwordResets.email,
+      set: { tokenHash, expiresAt },
+    });
 
     const link = `${this.config.getOrThrow('FRONTEND_URL')}${this.config.getOrThrow('PASSWORD_RESET_PATH')}?token=${resetToken}`;
 
@@ -154,7 +168,9 @@ export class AuthService {
   }
 
   async resetPassword(resetToken: string, newPassword: string) {
-    const passwordReset = await this.resetRepo.findOneBy({ tokenHash: this.hashToken(resetToken) });
+    const tokenHash = this.hashToken(resetToken);
+
+    const [passwordReset] = await this.db.select().from(passwordResets).where(eq(passwordResets.tokenHash, tokenHash)).limit(1);
 
     if (!passwordReset || passwordReset.expiresAt < new Date()) {
       throw new BadRequestException('invalid or expired link');
@@ -170,7 +186,7 @@ export class AuthService {
 
     await this.sessionService.revokeAllSessionsByUserId(user.id);
 
-    await this.resetRepo.delete({ id: passwordReset.id });
+    await this.db.delete(passwordResets).where(eq(passwordResets.id, passwordReset.id));
 
     return { message: 'password updated' };
   }

@@ -3,10 +3,11 @@ import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
 import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestNodeApplication>(AppModule, new NodeAdapter());
   const config = app.get(ConfigService);
 
   app.use(cookieParser());

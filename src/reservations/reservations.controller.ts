@@ -5,8 +5,8 @@ import { RolesGuard } from '../common/guards/roles.guard.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { CreateReservationDto } from './dto/create-reservation.dto.js';
 import { UpdateReservationDto } from './dto/update-reservation.dto.js';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { type AuthenticatedUser } from '../common/strategies/jwt.strategy.js';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type { AuthenticatedUser } from '../common/strategies/jwt.strategy.js';
 
 @ApiTags('Reservations')
 @Controller('reservations')

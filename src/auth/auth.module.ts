@@ -6,10 +6,7 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtStrategy } from '../common/strategies/jwt.strategy.js';
 import { ConfigService } from '@nestjs/config';
-import { Otp } from './entities/otp.entity.js';
-import { TypeOrmModule } from '@nestjs/typeorm';
 import { MailModule } from '../mail/mail.module.js';
-import { PasswordReset } from './entities/password-reset.entity.js';
 import { SessionModule } from '../session/session.module.js';
 
 @Module({
@@ -22,8 +19,6 @@ import { SessionModule } from '../session/session.module.js';
         signOptions: { expiresIn: `${Number(config.getOrThrow('JWT_ACCESS_TTL_MINUTES'))}m` },
       }),
     }),
-
-    TypeOrmModule.forFeature([Otp, PasswordReset]),
 
     PassportModule,
     MailModule,

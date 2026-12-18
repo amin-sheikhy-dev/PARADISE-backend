@@ -1,7 +1,12 @@
 import { SetMetadata } from '@nestjs/common';
-import { Role } from '../../users/entities/user.entity.js';
 
 export const ROLES_KEY = 'roles';
+
+export enum Role {
+  User = 'user',
+  Admin = 'admin',
+  Owner = 'owner',
+}
 
 export function Roles(...roles: Role[]) {
   return SetMetadata(ROLES_KEY, roles);

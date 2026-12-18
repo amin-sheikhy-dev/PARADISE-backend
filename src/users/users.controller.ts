@@ -3,12 +3,10 @@ import { UsersService } from './users.service.js';
 import { JwtGuard } from '../common/guards/jwt.guard.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
-import { Roles } from '../common/decorators/roles.decorator.js';
-import { Role } from './entities/user.entity.js';
+import { Role, Roles } from '../common/decorators/roles.decorator.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { type AuthenticatedUser } from '../common/strategies/jwt.strategy.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { ParseEmailPipe } from '../common/pipes/parse-email.pipe.js';
 
@@ -23,7 +21,7 @@ export class UsersController {
   @Roles(Role.Admin, Role.Owner)
   @ApiQuery({ name: 'email', required: false, example: 'user@example.com' })
   getAllUsers(@CurrentUser('role') role: Role, @Query('email', ParseEmailPipe) email?: string) {
-    return this.usersService.getVisibleUsers(role, email);
+    return this.usersService.getUsers(role, email);
   }
 
   @Post()
@@ -34,7 +32,7 @@ export class UsersController {
 
   @Get('me')
   getMe(@CurrentUser('id') id: string) {
-    return this.usersService.getById(id);
+    return this.usersService.getMe(id);
   }
 
   @Patch('me')
@@ -49,8 +47,8 @@ export class UsersController {
 
   @Get(':id')
   @Roles(Role.Admin, Role.Owner)
-  getOneUser(@CurrentUser() actor: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
-    return this.usersService.getVisibleById(actor, id);
+  getOneUser(@CurrentUser('role') role: Role, @Param('id', ParseUUIDPipe) id: string) {
+    return this.usersService.getUserById(role, id);
   }
 
   @Delete(':id')

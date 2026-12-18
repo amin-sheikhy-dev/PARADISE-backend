@@ -1,6 +1,6 @@
 import { IsIn } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { Role } from '../entities/user.entity.js';
+import { Role } from '../../common/decorators/roles.decorator.js';
 
 export class UpdateRoleDto {
   @ApiProperty({

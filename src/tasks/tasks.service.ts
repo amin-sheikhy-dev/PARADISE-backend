@@ -1,37 +1,41 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { InjectRepository } from '@nestjs/typeorm';
-import { LessThan, Repository } from 'typeorm';
-import { Otp } from '../auth/entities/otp.entity.js';
-import { PasswordReset } from '../auth/entities/password-reset.entity.js';
-import { Session } from '../session/entities/session.entity.js';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { lt } from 'drizzle-orm';
+import { otps } from '../database/schema/otp.schema.js';
+import { passwordResets } from '../database/schema/password-reset.schema.js';
+import { sessions } from '../database/schema/sessions.schema.js';
+import { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { relations } from '../database/relations.js';
 
 @Injectable()
 export class TasksService {
   private readonly logger = new Logger(TasksService.name);
 
-  constructor(
-    @InjectRepository(PasswordReset) private readonly resetRepo: Repository<PasswordReset>,
-    @InjectRepository(Session) private readonly sessionRepo: Repository<Session>,
-    @InjectRepository(Otp) private readonly otpRepo: Repository<Otp>,
-  ) {}
+  constructor(@InjectDrizzle() private readonly db: NodePgDatabase<typeof relations>) {}
 
-  // هر 10 دقیقه اجرا میشه
+  // هر 10 دقیقه اجرا می‌شود
   @Cron(CronExpression.EVERY_10_MINUTES)
   async cleanupExpiredAuthRecords() {
     const now = new Date();
 
-    const [otpResult, resetResult, sessionResult] = await Promise.all([
-      this.otpRepo.delete({ expiresAt: LessThan(now) }),
-      this.resetRepo.delete({ expiresAt: LessThan(now) }),
-      this.sessionRepo.delete({ expiresAt: LessThan(now) }),
+    const [otpDeleted, resetDeleted, sessionDeleted] = await Promise.all([
+      this.db.delete(otps).where(lt(otps.expiresAt, now)).returning({ id: otps.id }),
+
+      this.db.delete(passwordResets).where(lt(passwordResets.expiresAt, now)).returning({ id: passwordResets.id }),
+
+      this.db.delete(sessions).where(lt(sessions.expiresAt, now)).returning({ id: sessions.id }),
     ]);
 
-    if (otpResult.affected || resetResult.affected || sessionResult.affected) {
+    const otpCount = otpDeleted.length;
+    const resetCount = resetDeleted.length;
+    const sessionCount = sessionDeleted.length;
+
+    if (otpCount || resetCount || sessionCount) {
       this.logger.log(
-        `Cleaned up ${otpResult.affected ?? 0} expired OTPs, ` +
-          `${resetResult.affected ?? 0} expired password resets, and ` +
-          `${sessionResult.affected ?? 0} expired sessions`,
+        `Cleaned up ${otpCount} expired OTPs, ` +
+          `${resetCount} expired password resets, and ` +
+          `${sessionCount} expired sessions`,
       );
     }
   }

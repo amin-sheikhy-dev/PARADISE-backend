@@ -1,17 +1,16 @@
 import { Body, Controller, Delete, Get, Query, UseGuards } from '@nestjs/common';
 import { FileTypeValidator, MaxFileSizeValidator, ParseBoolPipe } from '@nestjs/common';
 import { Param, ParseFilePipe, ParseUUIDPipe, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { RoomsService } from './rooms.service.js';
 import { CreateRoomDto } from './dto/create-room.dto.js';
 import { UpdateRoomDto } from './dto/update-room.dto.js';
 import { JwtGuard } from '../common/guards/jwt.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
-import { Roles } from '../common/decorators/roles.decorator.js';
-import { Role } from '../users/entities/user.entity.js';
+import { Role, Roles } from '../common/decorators/roles.decorator.js';
 import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { plainToInstance } from 'class-transformer';
 import { RoomResponseDto } from './dto/room-response.dto.js';
+import { FileInterceptor } from '@nestjs/platform-node';
 
 function imagePipe(required: boolean) {
   return new ParseFilePipe({
@@ -39,7 +38,7 @@ export class RoomsController {
   @Post()
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(Role.Admin, Role.Owner)
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 2 * 1024 * 1024 } }))
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
   createRoom(@Body() roomData: CreateRoomDto, @UploadedFile(imagePipe(true)) image: any) {
@@ -59,7 +58,7 @@ export class RoomsController {
   @Patch(':id')
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(Role.Admin, Role.Owner)
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 2 * 1024 * 1024 } }))
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
   updateRoom(

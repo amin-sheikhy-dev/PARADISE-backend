@@ -1,6 +1,5 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { UsersModule } from './users/users.module.js';
-import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
 import { RoomsModule } from './rooms/rooms.module.js';
@@ -12,6 +11,9 @@ import { ImagekitModule } from './imagekit/imagekit.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TasksModule } from './tasks/tasks.module.js';
 import { SessionModule } from './session/session.module.js';
+import { DrizzleModule } from '@nestjs/drizzle';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { relations } from './database/relations.js';
 
 @Module({
   imports: [
@@ -28,18 +30,21 @@ import { SessionModule } from './session/session.module.js';
       }),
     }),
 
-    TypeOrmModule.forRootAsync({
+    DrizzleModule.forRootAsync({
+      imports: [ConfigModule],
       inject: [ConfigService],
 
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.getOrThrow('HOST_DB'),
-        port: Number(config.getOrThrow('PORT_DB')),
-        username: config.getOrThrow('USERNAME_DB'),
-        password: config.getOrThrow('PASSWORD_DB'),
-        database: config.getOrThrow('DATABASE_DB'),
-        entities: [import.meta.dirname + '/**/*.entity{.ts,.js}'],
-        synchronize: config.get('NODE_ENV') === 'development',
+      useFactory: (configService: ConfigService) => ({
+        drizzle,
+        relations,
+
+        connection: {
+          host: configService.getOrThrow('HOST_DB'),
+          port: Number(configService.getOrThrow('PORT_DB')),
+          user: configService.getOrThrow('USERNAME_DB'),
+          password: configService.getOrThrow('PASSWORD_DB'),
+          database: configService.getOrThrow('DATABASE_DB'),
+        },
       }),
     }),
 
@@ -55,6 +60,4 @@ import { SessionModule } from './session/session.module.js';
 
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
-export class AppModule implements NestModule {
-  configure(consumer: MiddlewareConsumer) {}
-}
+export class AppModule {}
