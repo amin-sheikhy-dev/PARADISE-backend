@@ -1,6 +1,6 @@
 import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import ImageKit, { toFile } from '@imagekit/nodejs';
+import { ImageKit, toFile } from '@imagekit/nodejs';
 
 @Injectable()
 export class ImagekitService {
