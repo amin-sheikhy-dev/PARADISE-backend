@@ -67,7 +67,7 @@ export class AuthService {
   }
 
   async verifyEmail({ email, code }: VerifyEmailDto) {
-    const [otp] = await this.db.select().from(otps).where(eq(otps.email, email)).limit(1);
+    const [otp] = await this.db.select().from(otps).where(eq(otps.email, email));
 
     if (!otp || otp.expiresAt < new Date() || otp.attempts >= Number(this.config.getOrThrow('OTP_MAX_ATTEMPTS'))) {
       throw new BadRequestException('invalid or expired code');
@@ -170,7 +170,7 @@ export class AuthService {
   async resetPassword(resetToken: string, newPassword: string) {
     const tokenHash = this.hashToken(resetToken);
 
-    const [passwordReset] = await this.db.select().from(passwordResets).where(eq(passwordResets.tokenHash, tokenHash)).limit(1);
+    const [passwordReset] = await this.db.select().from(passwordResets).where(eq(passwordResets.tokenHash, tokenHash));
 
     if (!passwordReset || passwordReset.expiresAt < new Date()) {
       throw new BadRequestException('invalid or expired link');

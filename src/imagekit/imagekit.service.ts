@@ -10,7 +10,7 @@ export class ImagekitService {
   constructor(config: ConfigService) {
     this.client = new ImageKit({ privateKey: config.getOrThrow<string>('IMAGEKIT_PRIVATE_KEY') });
   }
-  //Express.Multer.File
+
   async upload(file: any, folder: string) {
     const res = await this.client.files.upload({
       file: await toFile(file.buffer, file.originalname),

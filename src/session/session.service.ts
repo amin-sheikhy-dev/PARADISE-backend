@@ -22,8 +22,7 @@ export class SessionService {
     const [session] = await this.db
       .select()
       .from(sessions)
-      .where(eq(sessions.tokenHash, this.hashToken(refreshToken)))
-      .limit(1);
+      .where(eq(sessions.tokenHash, this.hashToken(refreshToken)));
 
     if (!session) {
       throw new UnauthorizedException('invalid refresh token');
@@ -41,7 +40,6 @@ export class SessionService {
     return session;
   }
 
-  // تعداد ردیف‌های به‌روزرسانی‌شده را برمی‌گرداند
   async revokeAllSessionsByUserId(userId: string): Promise<number> {
     const updated = await this.db
       .update(sessions)
@@ -52,7 +50,6 @@ export class SessionService {
     return updated.length;
   }
 
-  // تعداد ردیف‌های به‌روزرسانی‌شده را برمی‌گرداند
   async revokeSessionById(id: string): Promise<number> {
     const updated = await this.db
       .update(sessions)
@@ -63,7 +60,6 @@ export class SessionService {
     return updated.length;
   }
 
-  // تعداد ردیف‌های به‌روزرسانی‌شده را برمی‌گرداند
   async revokeSessionByFamilyId(familyId: string): Promise<number> {
     const updated = await this.db
       .update(sessions)
@@ -74,7 +70,6 @@ export class SessionService {
     return updated.length;
   }
 
-  // تعداد ردیف‌های به‌روزرسانی‌شده را برمی‌گرداند
   async revokeSessionByToken(token: string): Promise<number> {
     const updated = await this.db
       .update(sessions)

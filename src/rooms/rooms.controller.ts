@@ -37,7 +37,7 @@ export class RoomsController {
 
   @Post()
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(Role.Admin, Role.Owner)
+  @Roles(Role.Owner)
   @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 2 * 1024 * 1024 } }))
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
@@ -57,7 +57,7 @@ export class RoomsController {
 
   @Patch(':id')
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(Role.Admin, Role.Owner)
+  @Roles(Role.Owner)
   @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 2 * 1024 * 1024 } }))
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
@@ -71,7 +71,7 @@ export class RoomsController {
 
   @Delete(':id')
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(Role.Admin, Role.Owner)
+  @Roles(Role.Owner)
   @ApiBearerAuth()
   deleteRoom(@Param('id', ParseUUIDPipe) id: string) {
     return this.roomsService.deleteOne(id);

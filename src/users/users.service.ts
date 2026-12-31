@@ -18,7 +18,7 @@ export class UsersService {
   ) {}
 
   async findById(id: string) {
-    const [user] = await this.db.select().from(users).where(eq(users.id, id)).limit(1);
+    const [user] = await this.db.select().from(users).where(eq(users.id, id));
 
     return user ?? null;
   }
@@ -39,7 +39,7 @@ export class UsersService {
   }
 
   async findByEmail(email: string) {
-    const [user] = await this.db.select().from(users).where(eq(users.email, email)).limit(1);
+    const [user] = await this.db.select().from(users).where(eq(users.email, email));
 
     return user ?? null;
   }
@@ -60,7 +60,7 @@ export class UsersService {
   }
 
   async existsByEmail(email: string) {
-    const [user] = await this.db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+    const [user] = await this.db.select({ id: users.id }).from(users).where(eq(users.email, email));
 
     return !!user;
   }
@@ -112,8 +112,7 @@ export class UsersService {
       const [existingUser] = await this.db
         .select({ id: users.id })
         .from(users)
-        .where(and(eq(users.email, email), ne(users.id, id)))
-        .limit(1);
+        .where(and(eq(users.email, email), ne(users.id, id)));
 
       if (existingUser) {
         throw new ConflictException('email already in use');

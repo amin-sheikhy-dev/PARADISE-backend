@@ -75,8 +75,7 @@ export class ReservationsService {
       const [initial] = await tx
         .select()
         .from(reservations)
-        .where(and(eq(reservations.id, id), eq(reservations.userId, currentUser.id)))
-        .limit(1);
+        .where(and(eq(reservations.id, id), eq(reservations.userId, currentUser.id)));
 
       if (!initial) throw new NotFoundException('reservation not found!');
 
@@ -126,15 +125,15 @@ export class ReservationsService {
     });
   }
 
-  // حذف رزرو (ادمین/اونر می‌توانند هر رزروی را حذف کنند)
   async deleteReservation(id: string, currentUser: AuthenticatedUser) {
-    const isAdminOrOwner: boolean = [Role.Owner, Role.Admin].includes(currentUser.role);
-
     const [reservation] = await this.db
       .select({ id: reservations.id })
       .from(reservations)
-      .where(isAdminOrOwner ? eq(reservations.id, id) : and(eq(reservations.id, id), eq(reservations.userId, currentUser.id)))
-      .limit(1);
+      .where(
+        currentUser.role === Role.Owner
+          ? eq(reservations.id, id)
+          : and(eq(reservations.id, id), eq(reservations.userId, currentUser.id)),
+      );
 
     if (!reservation) throw new NotFoundException('reservation not found!');
 

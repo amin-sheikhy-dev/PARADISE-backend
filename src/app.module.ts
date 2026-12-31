@@ -44,6 +44,7 @@ import { relations } from './database/relations.js';
           user: configService.getOrThrow('USERNAME_DB'),
           password: configService.getOrThrow('PASSWORD_DB'),
           database: configService.getOrThrow('DATABASE_DB'),
+          ssl: true,
         },
       }),
     }),

@@ -12,7 +12,7 @@ for (const key of requiredEnv) {
 }
 
 const connectionString = new URL(
-  `postgresql://${encodeURIComponent(process.env.USERNAME_DB!)}:${encodeURIComponent(process.env.PASSWORD_DB!)}@${process.env.HOST_DB}:${process.env.PORT_DB}/${process.env.DATABASE_DB}`,
+  `postgresql://${encodeURIComponent(process.env.USERNAME_DB!)}:${encodeURIComponent(process.env.PASSWORD_DB!)}@${process.env.HOST_DB}:${process.env.PORT_DB}/${process.env.DATABASE_DB}?sslmode=require`,
 ).toString();
 
 export default defineConfig({

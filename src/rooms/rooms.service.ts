@@ -33,11 +33,7 @@ export class RoomsService {
 
   async createRoom(roomData: CreateRoomDto, image: any) {
     // بررسی وجود roomNumber
-    const [existing] = await this.db
-      .select({ id: rooms.id })
-      .from(rooms)
-      .where(eq(rooms.roomNumber, roomData.roomNumber))
-      .limit(1);
+    const [existing] = await this.db.select({ id: rooms.id }).from(rooms).where(eq(rooms.roomNumber, roomData.roomNumber));
 
     if (existing) {
       throw new ConflictException('This room already exists');
@@ -69,7 +65,7 @@ export class RoomsService {
       throw new BadRequestException('At least one field or an image is required');
     }
 
-    const [room] = await this.db.select().from(rooms).where(eq(rooms.id, id)).limit(1);
+    const [room] = await this.db.select().from(rooms).where(eq(rooms.id, id));
 
     if (!room) throw new NotFoundException('room not found');
 
@@ -78,8 +74,7 @@ export class RoomsService {
       const [existing] = await this.db
         .select({ id: rooms.id })
         .from(rooms)
-        .where(eq(rooms.roomNumber, updateRoomData.roomNumber))
-        .limit(1);
+        .where(eq(rooms.roomNumber, updateRoomData.roomNumber));
 
       if (existing) {
         throw new ConflictException('This room number already exists');

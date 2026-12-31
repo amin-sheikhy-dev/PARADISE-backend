@@ -1,0 +1,44 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "37cde223-d668-44c3-8ac7-b2b17ef06036",
+  "prevIds": [
+    "5acab322-5cd4-4d95-aea9-c386431d1dc3"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "reservations"
+      ],
+      "writes": [
+        "s|fk|public.reservations.reservations_user_id_users_id_fkey",
+        "n|fk|public.reservations.reservations_user_id_users_id_fkey",
+        "e|fk|public.reservations.reservations_user_id_users_id_fkey",
+        "n|con|public.reservations.reservations_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.reservations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.reservations.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ],
+      "sqlHash": "25db7b6aae8932a7"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"reservations\",\"reservations_user_id_users_id_fkey\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    }
+  ]
+}

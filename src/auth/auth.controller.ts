@@ -28,7 +28,7 @@ export class AuthController {
       httpOnly: true,
       secure: this.config.get('NODE_ENV') === 'production',
       sameSite: 'lax',
-      path: '/auth',
+      path: '/',
       maxAge: Number(this.config.getOrThrow('REFRESH_TOKEN_TTL_DAYS')) * 24 * 60 * 60, // second
     };
   }
@@ -93,7 +93,7 @@ export class AuthController {
   async signout(@Cookies(REFRESH_COOKIE) token: string | undefined, @Res({ passthrough: true }) res: unknown) {
     if (token) await this.authService.signout(token);
 
-    this.adapterHost.httpAdapter.clearCookie(res, REFRESH_COOKIE, { path: '/auth' });
+    this.adapterHost.httpAdapter.clearCookie(res, REFRESH_COOKIE, { path: '/' });
     this.adapterHost.httpAdapter.clearCookie(res, ACCESS_COOKIE, { path: '/' });
 
     return { message: 'logged out' };
