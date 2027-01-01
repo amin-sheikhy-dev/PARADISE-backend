@@ -39,6 +39,6 @@ async function bootstrap() {
     SwaggerModule.setup('docs', app, document, { swaggerOptions: { docExpansion: 'none' } });
   }
 
-  await app.listen(3001);
+  await app.listen(process.env.PORT ?? 3001);
 }
 await bootstrap();
